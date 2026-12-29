@@ -4,10 +4,9 @@ import { ServerInterface } from "./app.interface";
 import router from "@module/router";
 
 class Server implements ServerInterface {
-  // eslint-disable-line
-
   async server(): Promise<express.Application> {
     const app = express();
+    app.use(cors());
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.use("/api/v1", router.routes); // setting up base route
@@ -16,7 +15,6 @@ class Server implements ServerInterface {
     app.get("/", (req, res) => {
       res.send("Welcome to express-create application! ");
     });
-    app.use(cors());
     return app;
   }
 }
