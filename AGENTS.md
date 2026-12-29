@@ -4,15 +4,16 @@ Guidance for coding agents working in this repository.
 
 ## What this is
 
-`@rubenqba/create-ts-express` is an npm scaffolding CLI, built on
-[`create-create-app`](https://github.com/uetchy/create-create-app), that
+`@rubenqba/create-ts-express` is a scaffolding CLI, published on npm, that
 generates an Express + TypeScript API project. It has two separate parts:
 
-- **The CLI**: `src/cli.ts`, bundled by `tsup` into `dist/cli.js` (the `bin`).
+- **The CLI**: `src/cli.ts` (options and prompts) and `src/scaffold.ts` (files,
+  git, install), bundled by `tsup` into `dist/cli.js` (the `bin`).
 - **The template**: `templates/default/`, copied into the user's new project.
-  This is the real product; most changes belong here.
+  This is the real product; most changes belong here. `licenses/` holds the
+  license texts the CLI offers.
 
-The npm package ships only `dist/` and `templates/`.
+The published package ships only `dist/`, `licenses/` and `templates/`.
 
 ## Commands
 
@@ -20,51 +21,40 @@ Use **pnpm** only. Never run `npm` or `npx`; use `pnpm exec` or `pnpm dlx`.
 Run from the repository root:
 
 ```bash
-pnpm install     # pnpm-lock.yaml is committed; CI should use --frozen-lockfile
+pnpm install     # pnpm-lock.yaml is committed; CI uses --frozen-lockfile
+pnpm test        # type-check, build and end-to-end check; needs network access
+pnpm typecheck
 pnpm build       # bundle src/cli.ts into dist/
 pnpm dev         # same, in watch mode
-pnpm audit
-pnpm pack --dry-run   # list what would be published
-```
-
-There are no tests and no lint script at the root. A plain `pnpm exec tsc --noEmit`
-fails because the root `tsconfig.json` also picks up `templates/`; `tsup` does
-not type-check. To type-check the CLI:
-
-```bash
-pnpm exec tsc --noEmit --esModuleInterop --skipLibCheck src/cli.ts
 ```
 
 ## Verifying a change
 
-A successful root build says nothing about the template. After changing the
-template or `src/cli.ts`, generate a project **outside this repository** and
-check it:
+Run `pnpm test` after any change. `scripts/smoke.mjs` packs the CLI, installs the
+tarball in a temporary directory, generates a project and checks its files, lint,
+build, production and development servers, and git hooks. A successful build alone
+says nothing about the template. On failure it prints the directory it used;
+`KEEP=1` keeps it on success too. The script does not cover the interactive
+prompts: check those by hand.
 
-```bash
-pnpm build
-REPO=$PWD
-cd "$(mktemp -d)"
-node "$REPO/dist/cli.js" demo-app --interactive false \
-  --description demo --author Test --email test@example.com \
-  --template default --license MIT --node-pm pnpm
-cd demo-app
-pnpm lint
-pnpm build
-pnpm audit
-PORT=3999 node dist/index.js   # then: curl localhost:3999/
-```
+Generated projects have no lockfile until they are installed, so `pnpm test` also
+fails when a new dependency release breaks the template.
 
-Always pass `--node-pm pnpm`: without it the CLI may fall back to npm. Omitting
-`--skip-git` also installs the git hooks, so you can check them with a commit.
+## CI
 
-The CLI options come from `create-create-app`. `src/cli.ts` adds none; if you add
-one through `extra`, add it to this command.
+Woodpecker pipelines live in `.woodpecker/`:
+
+- `check.yaml`: `pnpm test` on Node 24 and 26, for pull requests, `master`, tags
+  and the `weekly` cron.
+- `audit.yaml`: dependency audit of the CLI and the template, on the same cron.
+- `publish.yaml`: on `v*` tags, stages the version on npm. A maintainer approves
+  it with `pnpm stage approve`. The tag must match `version` in `package.json`.
 
 ## Template rules
 
-- Files are rendered with Handlebars: `{{name}}`, `{{description}}`,
-  `{{contact}}`, `{{license}}`, etc. Escape any literal `{{`.
+- `src/scaffold.ts` replaces `{{name}}`, `{{description}}`, `{{license}}`,
+  `{{contact}}` and `{{year}}`. Any other `{{word}}` is an error. Values are
+  escaped in `.json` files.
 - The template's ignore file is named `gitignore`, without the dot, because npm
   does not publish `.gitignore`. It becomes `.gitignore` on generation.
 - `templates/default/package.json` is not valid until rendered. Do not run
@@ -77,14 +67,13 @@ one through `extra`, add it to this command.
   `src/config/environment.ts` (envalid). Do not read `process.env` elsewhere;
   document new variables in `.sample.env.local`.
 - API routes hang off `src/modules/router.ts`, mounted at `/api/v1`.
-- Template style (Prettier): double quotes, semicolons, 140 columns. `src/cli.ts`
-  uses single quotes.
+- Template style (Prettier): double quotes, semicolons, 140 columns. The CLI and
+  scripts use single quotes.
 
 ## Dependencies
 
-- `create-create-app` is unmaintained. The overrides in `pnpm-workspace.yaml`
-  patch its vulnerable `uuid` and `tmp`, but only in this repository: people who
-  install the published CLI still get the original versions.
+- Keep runtime dependencies to a minimum: every user downloads them. Prefer what
+  Node already provides.
 - Install scripts are blocked by default. Allow one in `pnpm-workspace.yaml` only
   if something fails without it.
 - TypeScript stays on 5.x in the template: 7 rejects its `moduleResolution` and

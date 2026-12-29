@@ -1,0 +1,25 @@
+# Generates a project from the packed CLI and exercises it on every supported Node version.
+# The weekly cron also catches new dependency releases that break freshly generated projects.
+when:
+  - event: pull_request
+  - event: push
+    branch: master
+  - event: tag
+    ref: refs/tags/v*
+  - event: cron
+    cron: weekly
+  - event: manual
+
+matrix:
+  NODE_VERSION:
+    - 24
+    - 26
+
+steps:
+  - name: test
+    image: ghcr.io/pnpm/pnpm:12.31.0
+    commands:
+      - apt-get update -qq && apt-get install -y -qq --no-install-recommends git ca-certificates
+      - pnpm runtime set node ${NODE_VERSION} -g
+      - pnpm install --frozen-lockfile
+      - pnpm test

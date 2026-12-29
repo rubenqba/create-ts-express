@@ -1,19 +1,26 @@
 {
   "name": "@rubenqba/create-ts-express",
   "description": "Create an ExpressJS application with Typescript support",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Ruben Bresler <ruben1981@gmail.com>",
   "scripts": {
-    "build": "tsup src/cli.ts --minify",
+    "build": "tsup src/cli.ts --format esm --minify",
     "clean": "shx rm -rf dist",
-    "dev": "tsup src/cli.ts --watch",
-    "prepublishOnly": "pnpm run clean && pnpm run build"
+    "dev": "tsup src/cli.ts --format esm --watch",
+    "prepublishOnly": "pnpm run clean && pnpm run build",
+    "test": "pnpm run typecheck && pnpm run build && node scripts/smoke.mjs",
+    "typecheck": "tsc"
   },
+  "type": "module",
   "bin": "dist/cli.js",
   "files": [
     "dist",
+    "licenses",
     "templates"
   ],
+  "engines": {
+    "node": ">=24"
+  },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "shx": "^0.4.0",
@@ -22,7 +29,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "create-create-app": "^7.3.0"
+    "@clack/prompts": "^1.9.0"
   },
   "packageManager": "pnpm@12.31.0"
 }

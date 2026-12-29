@@ -1,0 +1,29 @@
+# Dependency health. Runs weekly rather than on pull requests, because a new advisory
+# is unrelated to the change under review.
+when:
+  - event: cron
+    cron: weekly
+  - event: manual
+
+steps:
+  - name: audit-cli
+    image: ghcr.io/pnpm/pnpm:12.31.0
+    commands:
+      - pnpm audit
+
+  - name: audit-template
+    image: ghcr.io/pnpm/pnpm:12.31.0
+    commands:
+      - mkdir /tmp/app
+      - sed 's/{{[a-z]*}}/demo/' templates/default/package.json > /tmp/app/package.json
+      - cd /tmp/app
+      - pnpm install --lockfile-only --ignore-scripts
+      - pnpm audit
+    depends_on: []
+
+  - name: outdated
+    image: ghcr.io/pnpm/pnpm:12.31.0
+    commands:
+      - pnpm outdated
+    failure: ignore
+    depends_on: []
