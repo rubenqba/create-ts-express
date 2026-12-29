@@ -1,0 +1,20 @@
+# Stages a tagged version on npm. A maintainer then approves it with 2FA: pnpm stage approve
+when:
+  - event: tag
+    ref: refs/tags/v*
+
+depends_on:
+  - check
+
+steps:
+  - name: stage
+    image: ghcr.io/pnpm/pnpm:12.31.0
+    environment:
+      NPM_TOKEN:
+        from_secret: npm_token
+    commands:
+      - pnpm runtime set node 24 -g
+      - test "$CI_COMMIT_TAG" = "v$(node -p 'require("./package.json").version')"
+      - pnpm install --frozen-lockfile
+      - pnpm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+      - pnpm stage publish --no-git-checks --access public
