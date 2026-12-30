@@ -24,6 +24,6 @@ steps:
   - name: outdated
     image: ghcr.io/pnpm/pnpm:12.31.0
     commands:
-      - pnpm outdated
+      - pnpm outdated --compatible
     failure: ignore
     depends_on: []
